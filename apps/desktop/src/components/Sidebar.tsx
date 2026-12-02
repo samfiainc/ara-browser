@@ -249,7 +249,8 @@ function openConnections() {
 function PullRequests() {
   const [all, setAll] = createSignal(false);
   // Open/closed is remembered across launches.
-  const [open, setOpen] = createSignal(localStorage.getItem("ara.prs.open") !== "false");
+  // Starts folded; just the header shows until you open it.
+  const [open, setOpen] = createSignal(localStorage.getItem("ara.prs.open") === "true");
   const toggleOpen = () => {
     setOpen(!open());
     localStorage.setItem("ara.prs.open", String(open()));

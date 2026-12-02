@@ -1354,6 +1354,7 @@ button,
 /* Pull Requests header: GitHub mark, count, and a chevron that folds the list. */
 .pr-head {
   gap: 6px;
+  white-space: nowrap;
   cursor: pointer;
   border-radius: var(--r-sm);
   transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
@@ -1391,4 +1392,20 @@ button,
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* Header extras only appear on hover when the list is open, so the title
+   never wraps. */
+.pr-head .mini {
+  display: none;
+}
+.pr-head.open:hover .mini {
+  display: inline-block;
+  opacity: 1;
+}
+.pr-head .pr-chev {
+  margin-left: 2px;
+}
+.section {
+  white-space: nowrap;
 }
