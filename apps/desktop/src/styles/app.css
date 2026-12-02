@@ -1409,3 +1409,49 @@ button,
 .section {
   white-space: nowrap;
 }
+
+/* Pull Requests sit at the very top, above the favorites. */
+.side-top {
+  flex: none;
+}
+.side-top .group {
+  padding-top: 0;
+}
+
+/* The Pull Requests header reads like a row, not a small section label. */
+.section.pr-head {
+  height: var(--row-h);
+  margin-top: 0;
+  padding: 0 6px 0 8px;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.section.pr-head .pr-logo {
+  width: 16px;
+  height: 16px;
+}
+.section.pr-head .pr-count {
+  height: 18px;
+  line-height: 18px;
+  font-size: 11.5px;
+}
+.section.pr-head .pr-chev {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+.section.pr-head .spacer {
+  display: none;
+}
+
+/* Every PR is listed; past six rows the list scrolls on its own. */
+.pr-scroll {
+  max-height: calc(var(--row-h) * 6 + 12px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.pr-scroll::-webkit-scrollbar {
+  display: none;
+}

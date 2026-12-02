@@ -89,6 +89,7 @@ export interface Pr {
   author: string;
   draft: boolean;
   updated: string;
+  created?: string;
 }
 
 export interface Payload {

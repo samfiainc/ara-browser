@@ -247,13 +247,13 @@ function openConnections() {
 
 /** Newest pull requests from GitHub, plus any PR tabs you have open. */
 function PullRequests() {
-  const [all, setAll] = createSignal(false);
   // Open/closed is remembered across launches.
   // Starts folded; just the header shows until you open it.
   const [open, setOpen] = createSignal(localStorage.getItem("ara.prs.open") === "true");
   const toggleOpen = () => {
     setOpen(!open());
     localStorage.setItem("ara.prs.open", String(open()));
+    if (open() && store.github?.connected) api.githubRefresh();
   };
   const items = () => {
     const sp = activeSpace();
@@ -267,9 +267,12 @@ function PullRequests() {
         const pr = prOf(t.url)!;
         return { url: t.url, title: t.title && t.title !== t.url ? t.title.replace(/ · .*$/, "").replace(/ by .*$/, "") : `${pr.repo} #${pr.number}`, sub: `${pr.repo} #${pr.number}`, draft: false, tab: t };
       });
+    // Newest first: GitHub's PRs by creation date, then PR tabs by number.
+    const created = new Map((store.github?.prs ?? []).map((p) => [p.url, p.created ?? ""]));
+    fromApi.sort((a, b) => (created.get(b.url) ?? "").localeCompare(created.get(a.url) ?? ""));
+    fromTabs.sort((a, b) => Number(b.sub.split("#")[1]) - Number(a.sub.split("#")[1]));
     return [...fromApi, ...fromTabs];
   };
-  const shown = () => (all() ? items() : items().slice(0, 5));
   return (
     <Show when={native || items().length}>
       <div class="group">
@@ -280,28 +283,6 @@ function PullRequests() {
             <span class="pr-count">{items().length}</span>
           </Show>
           <span class="spacer" />
-          <Show when={items().length > 5}>
-            <button
-              class="mini"
-              onClick={(e) => {
-                e.stopPropagation();
-                setAll(!all());
-              }}
-            >
-              {all() ? "Less" : `All ${items().length}`}
-            </button>
-          </Show>
-          <Show when={store.github?.connected}>
-            <button
-              class="mini"
-              onClick={(e) => {
-                e.stopPropagation();
-                api.githubRefresh();
-              }}
-            >
-              Refresh
-            </button>
-          </Show>
           <Icon name="chevron" class="chev t-chevron pr-chev" />
         </div>
         <div class="t-acc-panel" data-open={String(open())}>
@@ -325,7 +306,8 @@ function PullRequests() {
             </Show>
           }
         >
-          <For each={shown()}>
+          <div class="pr-scroll">
+          <For each={items()}>
             {(p) => (
               <div
                 class={`row pr ${p.tab && store.state.active_tab === p.tab.id ? "active" : ""}`}
@@ -344,6 +326,7 @@ function PullRequests() {
               </div>
             )}
           </For>
+          </div>
         </Show>
           </div>
         </div>
@@ -419,9 +402,11 @@ export function Sidebar(props: { onNewSpace: () => void }) {
   return (
     <aside class="sidebar" onWheel={onWheel}>
       <div class="side-head" data-tauri-drag-region="deep" />
+      <div class="side-top">
+        <PullRequests />
+      </div>
       <Favorites />
       <div class="side-scroll">
-        <PullRequests />
         <div class="group">
           <Section label="Favorites" onDrop={() => dropInto({ zone: "pinned", folder: null }, 1e9)}>
             <button class="mini" onClick={() => api.createFolder(null, "New Folder")}>

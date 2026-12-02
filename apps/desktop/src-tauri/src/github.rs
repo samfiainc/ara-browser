@@ -10,7 +10,7 @@ use crate::actions::{self, shared};
 
 const VAULT_ORIGIN: &str = "ara://github";
 const VAULT_USER: &str = "token";
-const SEARCH: &str = "https://api.github.com/search/issues?q=is%3Apr+is%3Aopen+involves%3A%40me+archived%3Afalse&sort=updated&order=desc&per_page=20";
+const SEARCH: &str = "https://api.github.com/search/issues?q=is%3Apr+is%3Aopen+involves%3A%40me+archived%3Afalse&sort=created&order=desc&per_page=30";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Pr {
@@ -21,6 +21,8 @@ pub struct Pr {
     pub author: String,
     pub draft: bool,
     pub updated: String,
+    /// When the PR was opened (ISO 8601); the list is newest first by this.
+    pub created: String,
 }
 
 #[derive(Deserialize)]
@@ -37,12 +39,26 @@ struct Item {
     #[serde(default)]
     draft: bool,
     updated_at: String,
+    #[serde(default)]
+    created_at: String,
     user: User,
 }
 
 #[derive(Deserialize)]
 struct User {
     login: String,
+}
+
+trait TapSort {
+    fn tap_sort(self) -> Self;
+}
+
+impl TapSort for Vec<Pr> {
+    /// Newest first by creation time (ISO 8601 sorts as text).
+    fn tap_sort(mut self) -> Self {
+        self.sort_by(|a, b| b.created.cmp(&a.created));
+        self
+    }
 }
 
 /// Parses GitHub's issue-search response into PRs, newest first.
@@ -62,8 +78,10 @@ pub fn parse_search(json: &str) -> Option<Vec<Pr>> {
                 author: i.user.login,
                 draft: i.draft,
                 updated: i.updated_at,
+                created: i.created_at,
             })
-            .collect(),
+            .collect::<Vec<_>>()
+            .tap_sort(),
     )
 }
 
@@ -174,7 +192,7 @@ pub fn start_polling<R: Runtime>(app: &AppHandle<R>) {
     let app = app.clone();
     std::thread::spawn(move || loop {
         refresh(&app);
-        std::thread::sleep(Duration::from_secs(120));
+        std::thread::sleep(Duration::from_secs(60));
     });
 }
 
@@ -186,12 +204,22 @@ mod tests {
     fn parses_search_results() {
         let json = r#"{"total_count":1,"items":[{"title":"Add commerce flow","html_url":"https://github.com/acme/app/pull/5",
             "number":5,"repository_url":"https://api.github.com/repos/acme/app","draft":true,
-            "updated_at":"2026-12-01T10:00:00Z","user":{"login":"sam"}}]}"#;
+            "updated_at":"2026-12-01T10:00:00Z","created_at":"2026-11-30T09:00:00Z","user":{"login":"sam"}}]}"#;
         let prs = parse_search(json).unwrap();
         assert_eq!(prs.len(), 1);
         assert_eq!(prs[0].repo, "acme/app");
         assert_eq!(prs[0].number, 5);
         assert!(prs[0].draft);
         assert!(parse_search("{\"message\":\"Bad credentials\"}").is_none());
+    }
+
+    #[test]
+    fn newest_pull_request_first() {
+        let item = |n: u64, created: &str| {
+            format!(r#"{{"title":"t{n}","html_url":"https://github.com/a/b/pull/{n}","number":{n},"repository_url":"https://api.github.com/repos/a/b","updated_at":"2026-12-02T00:00:00Z","created_at":"{created}","user":{{"login":"x"}}}}"#)
+        };
+        let json = format!(r#"{{"items":[{},{},{}]}}"#, item(1, "2026-11-01T00:00:00Z"), item(3, "2026-12-01T00:00:00Z"), item(2, "2026-11-15T00:00:00Z"));
+        let prs = parse_search(&json).unwrap();
+        assert_eq!(prs.iter().map(|p| p.number).collect::<Vec<_>>(), vec![3, 2, 1]);
     }
 }
