@@ -1410,12 +1410,12 @@ button,
   white-space: nowrap;
 }
 
-/* Pull Requests sit at the very top, above the favorites. */
+/* Pull Requests stay put under the favorites grid while the lists scroll. */
 .side-top {
   flex: none;
 }
 .side-top .group {
-  padding-top: 0;
+  padding-top: 4px;
 }
 
 /* The Pull Requests header reads like a row, not a small section label. */

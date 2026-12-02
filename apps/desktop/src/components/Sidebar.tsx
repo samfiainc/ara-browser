@@ -258,11 +258,21 @@ function PullRequests() {
   const items = () => {
     const sp = activeSpace();
     const tabs = [...(sp?.today ?? []), ...allTabs(sp?.pinned ?? [])].filter((t) => prOf(t.url));
-    const byUrl = new Map(tabs.map((t) => [t.url.split("#")[0].split("?")[0], t] as const));
-    const fromApi = (store.github?.prs ?? []).map((p) => ({ url: p.url, title: p.title, sub: `${p.repo} #${p.number}`, draft: p.draft, tab: byUrl.get(p.url) }));
-    const seen = new Set(fromApi.map((p) => p.url));
+    // One row per PR, however many tabs or URL variants point at it.
+    const key = (url: string) => {
+      const pr = prOf(url);
+      return pr ? `${pr.repo}#${pr.number}` : url;
+    };
+    const byKey = new Map(tabs.map((t) => [key(t.url), t] as const));
+    const fromApi = (store.github?.prs ?? []).map((p) => ({ url: p.url, title: p.title, sub: `${p.repo} #${p.number}`, draft: p.draft, tab: byKey.get(key(p.url)) }));
+    const seen = new Set(fromApi.map((p) => key(p.url)));
     const fromTabs = tabs
-      .filter((t) => !seen.has(t.url.split("#")[0].split("?")[0]))
+      .filter((t) => {
+        const k = key(t.url);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
       .map((t) => {
         const pr = prOf(t.url)!;
         return { url: t.url, title: t.title && t.title !== t.url ? t.title.replace(/ · .*$/, "").replace(/ by .*$/, "") : `${pr.repo} #${pr.number}`, sub: `${pr.repo} #${pr.number}`, draft: false, tab: t };
@@ -402,10 +412,10 @@ export function Sidebar(props: { onNewSpace: () => void }) {
   return (
     <aside class="sidebar" onWheel={onWheel}>
       <div class="side-head" data-tauri-drag-region="deep" />
+      <Favorites />
       <div class="side-top">
         <PullRequests />
       </div>
-      <Favorites />
       <div class="side-scroll">
         <div class="group">
           <Section label="Favorites" onDrop={() => dropInto({ zone: "pinned", folder: null }, 1e9)}>
