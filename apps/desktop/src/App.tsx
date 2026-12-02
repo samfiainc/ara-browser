@@ -7,6 +7,7 @@ import { Icon } from "./components/Icon";
 import { tabMenu } from "./components/menus";
 import { Favorites, Sidebar } from "./components/Sidebar";
 import { useTheme } from "./theme";
+import { IconSwap } from "./components/Motion";
 import { NewTab } from "./components/NewTab";
 import { SettingsPage } from "./components/Settings";
 
@@ -33,7 +34,7 @@ function Toolbar(props: { needsTraffic: boolean; collapsed: boolean }) {
         title={props.collapsed ? "Show sidebar (⌘S)" : "Hide sidebar (⌘S)"}
         onClick={() => api.settings({ autohide: !props.collapsed })}
       >
-        <Icon name={props.collapsed ? "sidebarHidden" : "sidebar"} />
+        <IconSwap a="sidebar" b="sidebarHidden" showB={props.collapsed} />
       </button>
       <button class="tool" title="Back (⌘[)" onClick={() => api.nav("back")}>
         <Icon name="back" />
@@ -78,7 +79,7 @@ function Toolbar(props: { needsTraffic: boolean; collapsed: boolean }) {
           }
           onClick={() => api.shieldRelax()}
         >
-          <Icon name={store.shield.relaxed ? "shieldOff" : "shield"} />
+          <IconSwap a="shield" b="shieldOff" showB={store.shield.relaxed} />
         </button>
       </Show>
     </div>
@@ -232,7 +233,29 @@ export default function App() {
   const [peekOpen, setPeekOpen] = createSignal(false);
   const collapsed = () => settings().autohide && !peekOpen();
   const [newSpace, setNewSpace] = createSignal(false);
-  const [toast, setToast] = createSignal<string | null>(null);
+  const [toast, setToastRaw] = createSignal<string | null>(null);
+  const [toastClosing, setToastClosing] = createSignal(false);
+  let toastTimer: number | undefined;
+  // Shows a toast, then plays its exit before removing it (transitions.dev toast).
+  const setToast = (msg: string | null, ms = 1800) => {
+    clearTimeout(toastTimer);
+    if (msg === null) return;
+    setToastClosing(false);
+    setToastRaw(msg);
+    toastTimer = window.setTimeout(() => {
+      setToastClosing(true);
+      toastTimer = window.setTimeout(() => setToastRaw(null), 250);
+    }, ms);
+  };
+  const [promptClosing, setPromptClosing] = createSignal(false);
+  const closePrompt = (save: boolean) => {
+    api.saveLogin(save);
+    setPromptClosing(true);
+    window.setTimeout(() => {
+      setSavePrompt(null);
+      setPromptClosing(false);
+    }, 250);
+  };
   const [savePrompt, setSavePrompt] = createSignal<{ origin: string; username: string; update: boolean } | null>(null);
   // Window buttons hide with the sidebar, like the rest of the chrome.
   const lightsVisible = () => !store.focus_mode && !collapsed();
@@ -264,7 +287,6 @@ export default function App() {
     const unlisten = [
       listen<string>("ara-toast", (e) => {
         setToast(e.payload);
-        setTimeout(() => setToast(null), 1600);
       }),
       listen("ara-new-space", () => setNewSpace(true)),
       listen<{ origin: string; username: string; update: boolean }>("ara-save-login", (e) => setSavePrompt(e.payload)),
@@ -280,8 +302,7 @@ export default function App() {
             r.bookmarks && `${r.bookmarks} bookmarks`,
             r.history && `${r.history.toLocaleString()} history items`,
           ].filter(Boolean);
-          setToast(parts.length ? `Imported ${parts.join(", ")} from ${r.browser}` : `Nothing imported from ${r.browser}: ${r.errors[0] ?? ""}`);
-          setTimeout(() => setToast(null), 6000);
+          setToast(parts.length ? `Imported ${parts.join(", ")} from ${r.browser}` : `Nothing imported from ${r.browser}: ${r.errors[0] ?? ""}`, 6000);
         },
       ),
     ];
@@ -358,19 +379,19 @@ export default function App() {
         <NewSpace onClose={() => setNewSpace(false)} />
       </Show>
       <Show when={toast()}>
-        <div class="toast">{toast()}</div>
+        <div class={`toast ${toastClosing() ? "closing" : ""}`}>{toast()}</div>
       </Show>
       <Show when={savePrompt()}>
-        <div class="save-prompt">
+        <div class={`save-prompt ${promptClosing() ? "closing" : ""}`}>
           <Icon name="key" />
           <span class="msg">
             {savePrompt()!.update ? "Update" : "Save"} password for <b>{savePrompt()!.username || "this login"}</b> on{" "}
             {hostOf(savePrompt()!.origin)}?
           </span>
-          <button class="btn" onClick={() => (api.saveLogin(false), setSavePrompt(null))}>
+          <button class="btn" onClick={() => closePrompt(false)}>
             Not now
           </button>
-          <button class="btn primary" onClick={() => (api.saveLogin(true), setSavePrompt(null))}>
+          <button class="btn primary" onClick={() => closePrompt(true)}>
             {savePrompt()!.update ? "Update" : "Save"}
           </button>
         </div>

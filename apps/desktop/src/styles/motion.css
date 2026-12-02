@@ -1,0 +1,252 @@
+/* Ara's motion. Each block marked "transitions.dev" is adapted from
+   https://transitions.dev (used under its license; the credit stays with
+   the code). Everything animates only transform, opacity and filter, and
+   honors reduced motion. */
+
+:root {
+  /* transitions.dev — shared curve and open/close timing */
+  --t-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-open: 250ms;
+  --t-close: 150ms;
+  --t-scale: 0.96;
+  /* transitions.dev — toggle double-bounce */
+  --t-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+[data-motion="reduce"] {
+  --t-open: 0ms;
+  --t-close: 0ms;
+}
+
+/* transitions.dev — Modal open/close: Command Bar, Peek, dialogs */
+@keyframes t-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--t-scale));
+  }
+}
+@keyframes t-modal-out {
+  to {
+    opacity: 0;
+    transform: scale(var(--t-scale));
+  }
+}
+@keyframes t-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes t-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.palette,
+.dialog,
+.peek-frame {
+  animation: t-modal-in var(--t-open) var(--t-ease) both;
+  transform-origin: center;
+}
+.closing .palette,
+.closing .peek-frame {
+  animation: t-modal-out var(--t-close) var(--t-ease) both;
+}
+.scrim,
+.dialog-scrim {
+  animation: t-fade-in var(--t-open) var(--t-ease) both;
+}
+.scrim.closing {
+  animation: t-fade-out var(--t-close) var(--t-ease) both;
+}
+
+/* transitions.dev — Toast open/close: toasts and the save-password prompt */
+@keyframes t-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+    filter: blur(2px);
+  }
+}
+@keyframes t-toast-in-centered {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.97);
+    filter: blur(2px);
+  }
+}
+@keyframes t-toast-out-centered {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.97);
+    filter: blur(2px);
+  }
+}
+.toast {
+  animation: t-toast-in-centered 350ms var(--t-ease) both;
+}
+.toast.closing {
+  animation: t-toast-out-centered 250ms var(--t-ease) both;
+}
+.save-prompt {
+  animation: t-toast-in 350ms var(--t-ease) both;
+}
+.save-prompt.closing {
+  animation: t-modal-out 250ms var(--t-ease) both;
+}
+
+/* transitions.dev — Menu dropdown: suggestion lists */
+@keyframes t-dropdown-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.ntp-results {
+  transform-origin: top center;
+  animation: t-dropdown-in var(--t-open) var(--t-ease) both;
+}
+
+/* transitions.dev — Accordion expand: folders and the Pull Requests list.
+   grid-template-rows 0fr → 1fr animates height with no measuring. */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t-open) var(--t-ease);
+}
+.t-acc-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.t-acc-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(2px);
+  transition:
+    opacity var(--t-open) var(--t-ease),
+    filter var(--t-open) var(--t-ease);
+}
+.t-acc-panel[data-open="true"] > .t-acc-inner {
+  opacity: 1;
+  filter: blur(0);
+}
+.t-chevron {
+  transition: transform var(--t-open) var(--t-ease);
+}
+
+/* transitions.dev — Tabs sliding: one pill glides between options */
+.t-tabs {
+  position: relative;
+  isolation: isolate;
+}
+.t-tabs > button {
+  position: relative;
+  z-index: 1;
+  transition: color var(--t-open) var(--t-ease);
+}
+.t-tabs-pill {
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: var(--r-sm);
+  corner-shape: superellipse(1.4);
+  background: var(--raised);
+  box-shadow: 0 0 0 0.5px var(--ring), 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition:
+    transform var(--t-open) var(--t-ease),
+    width var(--t-open) var(--t-ease);
+}
+
+/* transitions.dev — Toggle with a double-bounce thumb */
+@keyframes t-toggle-on {
+  0% {
+    translate: 0 0;
+  }
+  55% {
+    translate: 17px 0;
+  }
+  100% {
+    translate: 16px 0;
+  }
+}
+@keyframes t-toggle-off {
+  0% {
+    translate: 16px 0;
+  }
+  55% {
+    translate: -1px 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.toggle span {
+  transition: none;
+}
+.toggle.on span {
+  transform: none;
+  translate: 16px 0;
+}
+.toggle.moved.on span {
+  animation: t-toggle-on 350ms var(--t-bounce) both;
+}
+.toggle.moved:not(.on) span {
+  animation: t-toggle-off 350ms var(--t-bounce) both;
+}
+
+/* transitions.dev — Icon swap: scale and blur between two icons */
+.t-icon-swap {
+  position: relative;
+  display: inline-grid;
+}
+.t-icon-swap > .icon {
+  grid-area: 1 / 1;
+  transition:
+    opacity 250ms ease-in-out,
+    filter 250ms ease-in-out,
+    transform 250ms ease-in-out;
+}
+.t-icon-swap > .icon.off {
+  opacity: 0;
+  filter: blur(2px);
+  transform: scale(0.25);
+}
+
+/* transitions.dev — Texts reveal: offset stagger for lists that appear */
+@keyframes t-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+}
+.ntp-card {
+  animation: t-rise-in 400ms var(--t-ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.set-body {
+  animation: t-rise-in var(--t-open) var(--t-ease) both;
+}
+
+/* New rows (a tab opening, a PR arriving) settle in rather than pop. */
+@keyframes t-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+    filter: blur(1.5px);
+  }
+}
+.side-scroll .row,
+.chip {
+  animation: t-row-in var(--t-open) var(--t-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}

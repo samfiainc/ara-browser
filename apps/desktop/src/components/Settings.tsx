@@ -3,6 +3,7 @@ import { createResource, createSignal, For, type JSX, onCleanup, onMount, Show }
 import { api, hostOf, native, store, type Placement, type Settings as S, type Theme } from "../api";
 import { Favicon } from "./Favicon";
 import { Icon } from "./Icon";
+import { Segmented } from "./Motion";
 
 type Section = "general" | "connections" | "import" | "passwords" | "privacy" | "ai" | "about";
 
@@ -54,25 +55,25 @@ function Row(props: { title: string; detail?: string; children: JSX.Element }) {
 }
 
 function Toggle(props: { on: boolean; onChange: (v: boolean) => void }) {
+  // The bounce plays only after the user flips it, not on first paint.
+  const [moved, setMoved] = createSignal(false);
   return (
-    <button class={`toggle ${props.on ? "on" : ""}`} role="switch" aria-checked={props.on} onClick={() => props.onChange(!props.on)}>
+    <button
+      class={`toggle ${props.on ? "on" : ""} ${moved() ? "moved" : ""}`}
+      role="switch"
+      aria-checked={props.on}
+      onClick={() => {
+        setMoved(true);
+        props.onChange(!props.on);
+      }}
+    >
       <span />
     </button>
   );
 }
 
 function Choice<T extends string>(props: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <div class="choice">
-      <For each={props.options}>
-        {([v, label]) => (
-          <button class={v === props.value ? "on" : ""} onClick={() => props.onChange(v)}>
-            {label}
-          </button>
-        )}
-      </For>
-    </div>
-  );
+  return <Segmented class="choice" value={props.value} options={props.options} onChange={props.onChange} />;
 }
 
 const set = (patch: Partial<S>) => api.settings(patch);
@@ -395,6 +396,8 @@ export function SettingsPage() {
           )}
         </For>
       </nav>
+      <Show when={section()} keyed>
+        {(_s) => (
       <div class="set-body">
         <h3>{SECTIONS.find((s) => s[0] === section())![1]}</h3>
         <Show when={section() === "general"}>
@@ -419,6 +422,8 @@ export function SettingsPage() {
           <About />
         </Show>
       </div>
+        )}
+      </Show>
     </div>
   );
 }

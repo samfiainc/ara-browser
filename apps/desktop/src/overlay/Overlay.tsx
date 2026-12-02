@@ -9,6 +9,17 @@ import "./overlay.css";
 
 type SiteSearch = { keyword: string; name: string };
 
+// The overlay plays its close animation before Ara hides it.
+const [closing, setClosing] = createSignal(false);
+function closeAnimated() {
+  if (closing()) return;
+  setClosing(true);
+  window.setTimeout(() => {
+    api.closeOverlay();
+    setClosing(false);
+  }, 150);
+}
+
 function itemIcon(it: CmdItem) {
   switch (it.kind) {
     case "navigate":
@@ -158,7 +169,7 @@ function CommandBar() {
       if (mode()) {
         setMode(null);
         query();
-      } else api.closeOverlay();
+      } else closeAnimated();
     } else if (e.key === "ArrowDown" || (e.key === "n" && e.ctrlKey)) {
       e.preventDefault();
       setSel((s) => (n ? (s + 1) % n : 0));
@@ -255,7 +266,7 @@ function PeekFrame() {
         <button class="tool" title="Open in Little Window" onClick={() => api.peekToLittle()}>
           <Icon name="little" />
         </button>
-        <button class="tool" title="Close (esc)" onClick={() => api.closeOverlay()}>
+        <button class="tool" title="Close (esc)" onClick={() => closeAnimated()}>
           <Icon name="x" />
         </button>
       </div>
@@ -267,13 +278,13 @@ export default function Overlay() {
   useTheme();
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && store.overlay.kind === "peek") api.closeOverlay();
+      if (e.key === "Escape" && store.overlay.kind === "peek") closeAnimated();
     };
     window.addEventListener("keydown", onKey);
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
   return (
-    <div class={`scrim ${store.overlay.kind}`} onClick={() => api.closeOverlay()}>
+    <div class={`scrim ${store.overlay.kind} ${closing() ? "closing" : ""}`} onClick={() => closeAnimated()}>
       <Show when={store.overlay.kind === "command"}>
         <CommandBar />
       </Show>

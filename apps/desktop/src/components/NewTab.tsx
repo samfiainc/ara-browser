@@ -5,6 +5,7 @@ import { activeSpace, api, hostOf, native, prerenderSoon, prettyUrl, searchPlace
 import { Favicon } from "./Favicon";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
+import { Segmented } from "./Motion";
 
 const ENGINES: [string, string][] = [
   ["Google", "https://www.google.com/search?q={q}"],
@@ -147,14 +148,19 @@ export function NewTab() {
             <span class="ntp-hint">
               <span class="kbd">Tab</span> to switch
             </span>
-            <span class="segmented">
-              <button class={scope() === "web" ? "on" : ""} onClick={() => (setScope("web"), query(), input.focus())}>
-                Web
-              </button>
-              <button class={scope() === "tabs" ? "on" : ""} onClick={() => (setScope("tabs"), query(), input.focus())}>
-                Tabs
-              </button>
-            </span>
+            <Segmented
+              class="segmented"
+              value={scope()}
+              options={[
+                ["web", "Web"],
+                ["tabs", "Tabs"],
+              ]}
+              onChange={(v) => {
+                setScope(v);
+                query();
+                input.focus();
+              }}
+            />
           </label>
           <Show when={items().length}>
             <div class="ntp-results">
@@ -232,8 +238,8 @@ export function NewTab() {
             <h3>Recent</h3>
             <div class="ntp-cards">
               <For each={recent()}>
-                {(a) => (
-                  <button class="ntp-card" onClick={() => api.restoreArchived(a.index)} title={a.url}>
+                {(a, i) => (
+                  <button class="ntp-card" style={{ "--i": i() }} onClick={() => api.restoreArchived(a.index)} title={a.url}>
                     <span class="meta">
                       <Favicon url={a.url} src={a.favicon} />
                       <span>{ago(a.archived_ms)}</span>

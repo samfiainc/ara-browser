@@ -3,6 +3,7 @@ import { connect } from "./api";
 import "@fontsource-variable/geist";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/motion.css";
 
 const root = document.getElementById("root")!;
 const route = location.hash.replace("#", "");

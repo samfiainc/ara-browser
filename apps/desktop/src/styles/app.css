@@ -993,7 +993,6 @@ button,
   box-shadow: var(--raised-shadow);
   font-size: 13px;
   font-weight: 500;
-  animation: rise var(--med) var(--spring);
   z-index: 50;
 }
 
@@ -1006,7 +1005,6 @@ button,
   align-items: flex-start;
   padding-top: 18vh;
   background: var(--scrim);
-  animation: fade var(--fast) var(--ease);
 }
 .dialog {
   width: 360px;
@@ -1014,7 +1012,6 @@ button,
   border-radius: var(--r-lg);
   background: var(--raised);
   box-shadow: var(--float-shadow);
-  animation: pop var(--med) var(--spring);
 }
 .dialog h2 {
   margin: 0 0 14px;
@@ -1094,7 +1091,6 @@ button,
   corner-shape: superellipse(1.4);
   background: var(--raised);
   box-shadow: var(--float-shadow);
-  animation: pop var(--med) var(--spring);
 }
 .save-prompt .icon {
   color: var(--icon);
@@ -1280,14 +1276,11 @@ button,
   border-radius: 50%;
   background: white;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform var(--med) var(--spring);
 }
 .toggle.on {
   background: var(--accent);
 }
-.toggle.on span {
-  transform: translateX(16px);
-}
+
 .set-list {
   display: flex;
   flex-direction: column;
@@ -1348,4 +1341,54 @@ button,
 .sidebar > .favorites {
   flex: none;
   padding-bottom: 8px;
+}
+
+/* The sliding pill (motion.css) marks the chosen option. */
+.segmented button.on,
+.choice button.on {
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+
+/* Pull Requests header: GitHub mark, count, and a chevron that folds the list. */
+.pr-head {
+  gap: 6px;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.pr-head:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.pr-logo {
+  width: 14px;
+  height: 14px;
+  color: var(--text);
+}
+.pr-count {
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--press);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.pr-chev {
+  width: 12px;
+  height: 12px;
+  color: var(--text-3);
+}
+.pr-head.open .pr-chev {
+  transform: rotate(90deg);
+}
+.pr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

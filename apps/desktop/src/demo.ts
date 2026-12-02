@@ -35,6 +35,15 @@ export function demoPayload(): Payload {
     tab("https://en.wikipedia.org/wiki/Arc", "Arc - Wikipedia", { sleeping: true }),
   ];
   return {
+    github: {
+      connected: true,
+      error: null,
+      prs: [
+        { title: "Instant search: reuse the warm page", url: "https://github.com/acme/ara/pull/42", repo: "acme/ara", number: 42, author: "sam", draft: false, updated: "" },
+        { title: "Sidebar motion polish", url: "https://github.com/acme/ara/pull/41", repo: "acme/ara", number: 41, author: "sam", draft: true, updated: "" },
+        { title: "Import favicons from Dia", url: "https://github.com/acme/ara/pull/39", repo: "acme/ara", number: 39, author: "kai", draft: false, updated: "" },
+      ],
+    },
     state: {
       profiles: [{ id: 1, name: "Personal" }],
       spaces: [

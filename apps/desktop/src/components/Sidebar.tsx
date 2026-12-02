@@ -138,7 +138,7 @@ function FolderRow(props: { node: Extract<UiNode, { kind: "folder" }>; parent: n
           folderMenu(props.node.id, () => setEditing(true));
         }}
       >
-        <Icon name="chevron" class="chev" />
+        <Icon name="chevron" class="chev t-chevron" />
         <span class="title">
           <Show when={editing()} fallback={props.node.name}>
             <InlineEdit
@@ -151,11 +151,13 @@ function FolderRow(props: { node: Extract<UiNode, { kind: "folder" }>; parent: n
           </Show>
         </span>
       </div>
-      <Show when={!props.node.collapsed}>
-        <div class="folder-children">
-          <PinnedList nodes={props.node.children} parent={props.node.id} />
+      <div class="t-acc-panel" data-open={String(!props.node.collapsed)}>
+        <div class="t-acc-inner">
+          <div class="folder-children">
+            <PinnedList nodes={props.node.children} parent={props.node.id} />
+          </div>
         </div>
-      </Show>
+      </div>
     </div>
   );
 }
@@ -246,6 +248,12 @@ function openConnections() {
 /** Newest pull requests from GitHub, plus any PR tabs you have open. */
 function PullRequests() {
   const [all, setAll] = createSignal(false);
+  // Open/closed is remembered across launches.
+  const [open, setOpen] = createSignal(localStorage.getItem("ara.prs.open") !== "false");
+  const toggleOpen = () => {
+    setOpen(!open());
+    localStorage.setItem("ara.prs.open", String(open()));
+  };
   const items = () => {
     const sp = activeSpace();
     const tabs = [...(sp?.today ?? []), ...allTabs(sp?.pinned ?? [])].filter((t) => prOf(t.url));
@@ -264,20 +272,39 @@ function PullRequests() {
   return (
     <Show when={native || items().length}>
       <div class="group">
-        <div class="section">
+        <div class={`section pr-head ${open() ? "open" : ""}`} onClick={() => toggleOpen()}>
+          <Icon name="github" class="pr-logo" />
           Pull Requests
+          <Show when={items().length}>
+            <span class="pr-count">{items().length}</span>
+          </Show>
           <span class="spacer" />
           <Show when={items().length > 5}>
-            <button class="mini" onClick={() => setAll(!all())}>
+            <button
+              class="mini"
+              onClick={(e) => {
+                e.stopPropagation();
+                setAll(!all());
+              }}
+            >
               {all() ? "Less" : `All ${items().length}`}
             </button>
           </Show>
           <Show when={store.github?.connected}>
-            <button class="mini" onClick={() => api.githubRefresh()}>
+            <button
+              class="mini"
+              onClick={(e) => {
+                e.stopPropagation();
+                api.githubRefresh();
+              }}
+            >
               Refresh
             </button>
           </Show>
+          <Icon name="chevron" class="chev t-chevron pr-chev" />
         </div>
+        <div class="t-acc-panel" data-open={String(open())}>
+          <div class="t-acc-inner pr-list">
         <Show
           when={items().length}
           fallback={
@@ -317,6 +344,8 @@ function PullRequests() {
             )}
           </For>
         </Show>
+          </div>
+        </div>
       </div>
     </Show>
   );
@@ -393,7 +422,7 @@ export function Sidebar(props: { onNewSpace: () => void }) {
       <div class="side-scroll">
         <PullRequests />
         <div class="group">
-          <Section label="Bookmarks" onDrop={() => dropInto({ zone: "pinned", folder: null }, 1e9)}>
+          <Section label="Favorites" onDrop={() => dropInto({ zone: "pinned", folder: null }, 1e9)}>
             <button class="mini" onClick={() => api.createFolder(null, "New Folder")}>
               New folder
             </button>
